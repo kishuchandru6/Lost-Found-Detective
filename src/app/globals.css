@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+:root {
+  --surface-bg: #111111;
+  --surface-card: #ffffff;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --brand-primary: #1e3a8a;
+  --brand-accent: #2563eb;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #111111;
+}
+
+body {
+  background-color: #111111;
+  color: #f1f5f9;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  input,
+  textarea,
+  select {
+    color: #0f172a;
+    background-color: #ffffff;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8;
+  }
+}
+
+/* Full-screen dark animated mesh gradient background */
+.mesh-bg-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: #111111;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Keeps the top ~65% pure matte charcoal #111111 so foreground text stays completely legible */
+.mesh-top-guard {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    #111111 0%,
+    #111111 58%,
+    rgba(17, 17, 17, 0.72) 72%,
+    rgba(17, 17, 17, 0) 92%
+  );
+}
+
+.mesh-orb {
+  position: absolute;
+  bottom: -150px;
+  border-radius: 9999px;
+  filter: blur(135px);
+  will-change: transform, opacity;
+}
+
+.mesh-orb-cyan {
+  left: -6%;
+  width: 44vw;
+  min-width: 340px;
+  max-width: 680px;
+  height: 360px;
+  background: radial-gradient(circle at center, #00d4c8 0%, rgba(0, 212, 200, 0) 72%);
+  opacity: 0.48;
+  animation: meshFloatCyan 9.5s ease-in-out infinite;
+}
+
+.mesh-orb-amber {
+  left: 50%;
+  width: 46vw;
+  min-width: 360px;
+  max-width: 720px;
+  height: 350px;
+  background: radial-gradient(circle at center, #f5a623 0%, rgba(245, 166, 35, 0) 72%);
+  opacity: 0.44;
+  animation: meshFloatAmber 11.5s ease-in-out infinite;
+}
+
+.mesh-orb-magenta {
+  right: -6%;
+  width: 44vw;
+  min-width: 340px;
+  max-width: 680px;
+  height: 360px;
+  background: radial-gradient(circle at center, #f01e7a 0%, rgba(240, 30, 122, 0) 72%);
+  opacity: 0.46;
+  animation: meshFloatMagenta 10.5s ease-in-out infinite;
+}
+
+@keyframes meshFloatCyan {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.44;
+  }
+  50% {
+    transform: translate3d(5vw, -36px, 0) scale(1.1);
+    opacity: 0.56;
+  }
+}
+
+@keyframes meshFloatAmber {
+  0%,
+  100% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 0.4;
+  }
+  33% {
+    transform: translate3d(-44%, -32px, 0) scale(1.08);
+    opacity: 0.52;
+  }
+  66% {
+    transform: translate3d(-56%, -18px, 0) scale(0.95);
+    opacity: 0.42;
+  }
+}
+
+@keyframes meshFloatMagenta {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(-5vw, -38px, 0) scale(1.12);
+    opacity: 0.54;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-orb-cyan,
+  .mesh-orb-amber,
+  .mesh-orb-magenta {
+    animation: none;
+  }
+  .mesh-orb-amber {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Ensure headings/subtitles sitting directly on the dark #111111 canvas remain legible
+   without affecting headings inside white surface cards */
+main > div > div:not(.bg-white) > h1.text-slate-900,
+main > div > div:not(.bg-white) > div > h1.text-slate-900,
+main > div > section > div > h2.text-slate-900,
+main > div > section > div > div > h2.text-slate-900,
+main > div > section > h2.text-slate-900 {
+  color: #f8fafc;
+}
+
+main > div > div:not(.bg-white) > p.text-slate-600,
+main > div > div:not(.bg-white) > div > p.text-slate-600,
+main > div > section > div > p.text-slate-600,
+main > div > section > div > div > p.text-slate-600 {
+  color: #cbd5e1;
+}
+
+/* Visible keyboard focus indicators for WCAG compliance */
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #1e3a8a;
+  color: #ffffff;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  border-radius: 0 0 0.5rem 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}

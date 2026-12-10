@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  passwordHash      String
+  name              String
+  phoneNumber       String?
+  role              String   @default("USER") // USER | REVIEWER
+  contactPreference String   @default("IN_APP_ONLY") // IN_APP_ONLY | OPT_IN_AFTER_APPROVAL
+  notifyMatches     Boolean  @default(true)
+  notifyClaims      Boolean  @default(true)
+  notifyHandover    Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  reports            Report[]
+  claimsSubmitted    Claim[]         @relation("ClaimantClaims")
+  claimsReviewed     Claim[]         @relation("ReviewerClaims")
+  notifications      Notification[]
+  handoversConfirmed HandoverEvent[] @relation("HandoverConfirmer")
+
+  @@index([role])
+}
+
+model Report {
+  id                         String   @id @default(cuid())
+  type                       String   // LOST | FOUND
+  title                      String
+  category                   String
+  description                String
+  color                      String?
+  brand                      String?
+  distinguishingMarks        String?
+  eventDate                  DateTime
+  locationText               String
+  landmark                   String?
+  latitude                   Float?
+  longitude                  Float?
+  privateVerificationDetails String
+  contactPreference          String   @default("IN_APP_ONLY")
+  status                     String   @default("OPEN") // OPEN | MATCHED | CLAIMED | RECOVERED | CLOSED
+  isDemo                     Boolean  @default(false)
+  userId                     String
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  images         ReportImage[]
+  lostMatches    Match[]         @relation("LostReportMatches")
+  foundMatches   Match[]         @relation("FoundReportMatches")
+  claims         Claim[]
+  workflowEvents WorkflowEvent[]
+
+  @@index([type, status])
+  @@index([category])
+  @@index([userId])
+  @@index([eventDate])
+  @@index([createdAt])
+}
+
+model ReportImage {
+  id         String   @id @default(cuid())
+  reportId   String
+  storageKey String   @unique
+  mimeType   String
+  sizeBytes  Int
+  aiSummary  String?
+  createdAt  DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+}
+
+model Match {
+  id              String   @id @default(cuid())
+  lostReportId    String
+  foundReportId   String
+  score           Int
+  explanationJson String
+  analysisMode    String   @default("FALLBACK") // GEMINI | FALLBACK
+  status          String   @default("POTENTIAL") // POTENTIAL | DISMISSED | CLAIMED | RECOVERED
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  lostReport  Report  @relation("LostReportMatches", fields: [lostReportId], references: [id], onDelete: Cascade)
+  foundReport Report  @relation("FoundReportMatches", fields: [foundReportId], references: [id], onDelete: Cascade)
+  claims      Claim[]
+
+  @@unique([lostReportId, foundReportId])
+  @@index([lostReportId, score])
+  @@index([foundReportId, score])
+}
+
+model Claim {
+  id           String    @id @default(cuid())
+  matchId      String?
+  reportId     String
+  claimantId   String
+  status       String    @default("PENDING") // PENDING | NEEDS_MORE_INFO | APPROVED | REJECTED | RECOVERED
+  reviewerId   String?
+  reviewerNote String?
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  match           Match?           @relation(fields: [matchId], references: [id], onDelete: SetNull)
+  report          Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  claimant        User             @relation("ClaimantClaims", fields: [claimantId], references: [id], onDelete: Cascade)
+  reviewer        User?            @relation("ReviewerClaims", fields: [reviewerId], references: [id], onDelete: SetNull)
+  verificationQAs VerificationQA[]
+  handover        HandoverEvent?
+
+  @@index([status])
+  @@index([reportId])
+  @@index([claimantId])
+}
+
+model VerificationQA {
+  id              String   @id @default(cuid())
+  claimId         String
+  question        String
+  expectedHintRef String   // Strictly excluded from public API responses and notifications
+  claimantAnswer  String?
+  createdAt       DateTime @default(now())
+
+  claim Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String    // MATCH_FOUND | CLAIM_SUBMITTED | CLAIM_DECISION | HANDOVER_UPDATE | RECOVERY_COMPLETED
+  title     String
+  message   String
+  linkUrl   String?
+  dedupeKey String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model HandoverEvent {
+  id                String    @id @default(cuid())
+  claimId           String    @unique
+  suggestedLocation String
+  scheduledNote     String?
+  contactShared     Boolean   @default(false)
+  claimantConsent   Boolean   @default(false)
+  ownerConsent      Boolean   @default(false)
+  status            String    @default("PROPOSED") // PROPOSED | SCHEDULED | RECOVERED
+  recoveredAt       DateTime?
+  confirmedByUserId String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  claim       Claim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  confirmedBy User? @relation("HandoverConfirmer", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
+}
+
+model WorkflowEvent {
+  id        String   @id @default(cuid())
+  reportId  String
+  step      String   // REPORT_DETECTED | CONTENT_ANALYZED | MATCHES_RANKED | NOTIFICATIONS_DISPATCHED | VERIFICATION_PREPARED | AWAITING_HUMAN_REVIEW | RECOVERY_COMPLETED
+  status    String   // COMPLETED | PENDING | FAILED | SKIPPED
+  mode      String   @default("SYSTEM") // GEMINI | FALLBACK | SYSTEM
+  details   String?
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+  @@index([status])
+}
+
+model HandoverLocationPreset {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  address   String
+  hours     String
+  notes     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
