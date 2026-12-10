@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_SIZE_BYTES } from './constants';
 
@@ -104,7 +105,11 @@ export class LocalDiskStorageProvider implements StorageProvider {
   private readonly baseDir: string;
 
   constructor(baseDir?: string) {
-    const configured = baseDir || process.env.UPLOAD_DIR || './storage/uploads';
+    const defaultDir =
+      process.env.VERCEL === '1'
+        ? path.join(os.tmpdir(), 'lost-and-found-uploads')
+        : './storage/uploads';
+    const configured = baseDir || process.env.UPLOAD_DIR || defaultDir;
     this.baseDir = path.resolve(process.cwd(), configured);
   }
 

@@ -94,7 +94,9 @@ export function verifySessionToken(token: string): SessionPayload | null {
 }
 
 function isSecureCookie(): boolean {
-  return process.env.COOKIE_SECURE === 'true';
+  if (process.env.COOKIE_SECURE === 'true') return true;
+  if (process.env.COOKIE_SECURE === 'false') return false;
+  return process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 }
 
 export async function setSessionCookie(userId: string, role: string): Promise<void> {
@@ -165,7 +167,13 @@ export async function getSessionUserFromToken(
 export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return getSessionUserFromToken(token);
+  if (!token) return null;
+  try {
+    return await getSessionUserFromToken(token);
+  } catch (err) {
+    console.error('[Auth] Failed to resolve session user:', err);
+    return null;
+  }
 }
 
 export async function requireAuth(): Promise<SessionUser> {

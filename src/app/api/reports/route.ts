@@ -37,18 +37,18 @@ export async function GET(request: Request) {
     }
     if (location) {
       where.OR = [
-        { locationText: { contains: location } },
-        { landmark: { contains: location } },
+        { locationText: { contains: location, mode: 'insensitive' } },
+        { landmark: { contains: location, mode: 'insensitive' } },
       ];
     }
     if (q) {
       const qFilter = [
-        { title: { contains: q } },
-        { description: { contains: q } },
-        { brand: { contains: q } },
-        { color: { contains: q } },
-        { locationText: { contains: q } },
-        { distinguishingMarks: { contains: q } },
+        { title: { contains: q, mode: 'insensitive' } },
+        { description: { contains: q, mode: 'insensitive' } },
+        { brand: { contains: q, mode: 'insensitive' } },
+        { color: { contains: q, mode: 'insensitive' } },
+        { locationText: { contains: q, mode: 'insensitive' } },
+        { distinguishingMarks: { contains: q, mode: 'insensitive' } },
       ];
       if (where.OR) {
         where.AND = [{ OR: where.OR }, { OR: qFilter }];
