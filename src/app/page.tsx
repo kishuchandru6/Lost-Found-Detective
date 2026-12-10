@@ -23,22 +23,49 @@ import {
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [totalReports, totalMatches, recoveredCount, recentReports] =
-    await Promise.all([
-      prisma.report.count(),
-      prisma.match.count(),
-      prisma.report.count({ where: { status: 'RECOVERED' } }),
-      prisma.report.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 4,
-        include: { images: true, user: { select: { name: true } } },
-      }),
-    ]);
+  let totalReports = 0;
+  let totalMatches = 0;
+  let recoveredCount = 0;
+  let recentReports: Awaited<
+    ReturnType<
+      typeof prisma.report.findMany<{
+        include: { images: true; user: { select: { name: true } } };
+      }>
+    >
+  > = [];
+  let dbUnavailable = false;
+
+  try {
+    [totalReports, totalMatches, recoveredCount, recentReports] =
+      await Promise.all([
+        prisma.report.count(),
+        prisma.match.count(),
+        prisma.report.count({ where: { status: 'RECOVERED' } }),
+        prisma.report.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 4,
+          include: { images: true, user: { select: { name: true } } },
+        }),
+      ]);
+  } catch (err) {
+    console.error('[HomePage] Failed to query database:', err);
+    dbUnavailable = true;
+  }
 
   const integrations = getIntegrationStatus();
 
   return (
     <div className="space-y-16 pb-12">
+      {dbUnavailable && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <div className="rounded-xl border border-amber-400/40 bg-amber-950/50 px-4 py-3 text-sm text-amber-100">
+            <strong>Database setup required:</strong> Could not connect to PostgreSQL.
+            Configure <code className="text-amber-300">DATABASE_URL</code> in your{' '}
+            <code>.env</code> or Vercel Environment Variables and run{' '}
+            <code className="text-amber-300">npx prisma db push</code>.
+          </div>
+        </div>
+      )}
       {/* Hero Section */}
       <section className="border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
