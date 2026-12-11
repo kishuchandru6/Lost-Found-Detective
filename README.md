@@ -1,6 +1,6 @@
 # Lost & Found Detective
 
-An AI-assisted, privacy-first **Lost & Found** community recovery platform built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, **Prisma + SQLite**, **Zod**, and the official **Google Gemini SDK (`@google/genai`)**.
+An AI-assisted, privacy-first **Lost & Found** community recovery platform built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, **Prisma + PostgreSQL**, **Zod**, and the official **Google Gemini SDK (`@google/genai`)**.
 
 The platform autonomously ranks opposite-type lost/found reports with transparent factor breakdowns, protects private ownership clues with zero-leak verification questions, requires human reviewer approval before unlocking safe public handovers, and delivers deduplicated in-app notifications.
 
@@ -9,7 +9,7 @@ The platform autonomously ranks opposite-type lost/found reports with transparen
 ## Architecture & Tech Stack
 
 - **Frontend & Backend:** Next.js 15 App Router, React 19, TypeScript, Tailwind CSS v4
-- **Database:** SQLite via Prisma ORM (`prisma/schema.prisma`, migrations, and idempotent seed script)
+- **Database:** PostgreSQL via Prisma ORM (`prisma/schema.prisma`, `prisma db push`, and idempotent seed script)
 - **Validation:** Shared Zod schemas (`src/lib/validation.ts`) for client & server validation + Gemini structured JSON validation
 - **Security:**
   - `crypto.scryptSync` salted password hashing + constant-time `timingSafeEqual` verification
@@ -48,14 +48,14 @@ Failures are captured cleanly as `FAILED` workflow events without crashing reque
    npm install
    ```
 2. **Configure environment variables:**
-   Copy `.env.example` to `.env` (already pre-configured for local development with SQLite):
+   Copy `.env.example` to `.env` and set your PostgreSQL connection string (`DATABASE_URL`) and `SESSION_SECRET`:
    ```bash
    cp .env.example .env
    ```
-3. **Generate Prisma client, run migrations, and seed demo data:**
+3. **Generate Prisma client, push schema, and seed demo data:**
    ```bash
    npm run db:generate
-   npx prisma migrate dev --name init
+   npm run db:push
    npm run db:seed
    ```
 4. **Start the development server:**
@@ -111,19 +111,29 @@ npm run build
 - **Rate Limiting:** Currently uses an in-memory sliding window (`src/lib/rate-limit.ts`). For multi-instance production deployments, replace with Redis/Upstash.
 - **Session Secret & HTTPS Cookies:** Always set a strong 32+ character random `SESSION_SECRET` and `COOKIE_SECURE="true"` when serving over HTTPS in production.
 - **Storage:** Replace `LocalDiskStorageProvider` with signed-URL cloud object storage (GCS/S3) when deploying to ephemeral/serverless filesystems.
-- **Database:** SQLite is ideal for zero-config local execution; Prisma allows switching `datasource db` to PostgreSQL for horizontal production scale.
+- **Database:** Configured for PostgreSQL (`postgresql://` / `postgres://`) for production and CI parity (e.g. Neon, Supabase, Prisma Postgres, or local Postgres).
 
 ---
 
-## Push to GitHub
+## Vercel Deployment
 
-The repository includes `.gitignore` (excluding `.env`, `node_modules`, `.next`, `prisma/*.db`, and local uploads) and a GitHub Actions workflow in `.github/workflows/ci.yml` that runs `prisma migrate deploy`, `npm run typecheck`, `npm test`, and `npm run build` on every push.
+The `vercel-build` script (`scripts/vercel-build.mjs`) generates the Prisma Client, runs `npx prisma db push --skip-generate` when a PostgreSQL connection string is configured (`DATABASE_URL`, `POSTGRES_PRISMA_URL`, `PRISMA_DATABASE_URL`, `POSTGRES_URL`, or `NEON_DATABASE_URL`), and builds Next.js.
+
+Configure at least these environment variables in your Vercel project:
+- `DATABASE_URL` (PostgreSQL connection string starting with `postgresql://` or `postgres://`)
+- `SESSION_SECRET` (random string of 32+ characters)
+
+---
+
+## GitHub Actions CI & Repository Setup
+
+The repository includes `.gitignore` (excluding `.env`, `node_modules`, `.next`, `prisma/*.db`, and local uploads) and a GitHub Actions workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) that provisions a `postgres:16` service container and runs `npx prisma generate`, `npx prisma db push --skip-generate`, `npm run typecheck`, `npm test`, and `npm run build` on every push and pull request to `main` / `master`.
 
 ```bash
 git init
 git add .
 git commit -m "Initial commit: Lost & Found Detective"
 git branch -M main
-git remote add origin https://github.com/<your-username>/lost-and-found-detective.git
+git remote add origin https://github.com/<your-username>/Lost-Found-Detective.git
 git push -u origin main
 ```

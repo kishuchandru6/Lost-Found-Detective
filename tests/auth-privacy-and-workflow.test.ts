@@ -319,7 +319,7 @@ describe('Auth, privacy boundaries, notifications deduplication, and full E2E re
     });
     expect(unreadAfterAll).toBe(0);
 
-    // Confirm final RECOVERED state persisted in SQLite
+    // Confirm final RECOVERED state persisted in PostgreSQL
     const finalLost = await prisma.report.findUnique({ where: { id: lostReport.id } });
     const finalFound = await prisma.report.findUnique({ where: { id: foundReport.id } });
     expect(finalLost?.status).toBe('RECOVERED');
